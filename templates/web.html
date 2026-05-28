@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deteksi Penyakit Daun Mangga</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #031f16 0%, #064e3b 48%, #0f3d2e 100%);
+            min-height: 100vh;
+            color: #ffffff;
+        }
+
+        .glass {
+            background: rgba(2, 44, 34, 0.68);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(134, 239, 172, 0.16);
+            box-shadow: 0 8px 32px 0 rgba(2, 20, 14, 0.48);
+        }
+
+        .glass-highlight {
+            background: rgba(6, 78, 59, 0.58);
+            border: 1px solid rgba(134, 239, 172, 0.22);
+        }
+
+        .input-source:checked+span {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: rgba(52, 211, 153, 0.9);
+            color: #d1fae5;
+        }
+    </style>
+</head>
+
+<body class="selection:bg-emerald-500 selection:text-white">
+
+    <!-- Navigation -->
+    <nav class="w-full py-6 px-4 md:px-10 flex justify-center items-center glass sticky top-0 z-50">
+        <h1 class="text-xl font-bold tracking-wide">Deteksi Penyakit<span class="text-emerald-400"> Daun Mangga</span></h1>
+    </nav>
+
+    <main class="container mx-auto px-4 py-8 md:py-12 flex flex-col md:flex-row gap-8 items-start">
+
+        <!-- Left Column: Upload & Instructions -->
+        <div class="w-full md:w-1/2 flex flex-col gap-6">
+
+            <!-- Hero Section -->
+            <div class="glass rounded-3xl p-8 text-center">
+                <h2
+                    class="text-3xl md:text-4xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-lime-300 to-emerald-400">
+                    Deteksi Penyakit Daun Mangga
+                </h2>
+                <p class="text-gray-300 mb-8 leading-relaxed">
+                    Unggah citra daun mangga anda untuk mengetahui indikasi penyakit.
+                </p>
+
+                <!-- Form Upload (Flask Integration) -->
+                <form method="POST" enctype="multipart/form-data" class="space-y-4" onsubmit="showLoading()">
+                    <div class="grid grid-cols-2 gap-3 text-sm font-semibold">
+                        <label class="cursor-pointer">
+                            <input class="input-source sr-only" type="radio" name="input_source" value="camera" checked
+                                onchange="setInputSource('camera')">
+                            <span
+                                class="block rounded-xl border border-emerald-500/30 bg-emerald-950/40 px-4 py-3 transition-colors">
+                                Kamera
+                            </span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input class="input-source sr-only" type="radio" name="input_source" value="gallery"
+                                onchange="setInputSource('gallery')">
+                            <span
+                                class="block rounded-xl border border-emerald-500/30 bg-emerald-950/40 px-4 py-3 transition-colors">
+                                Galeri
+                            </span>
+                        </label>
+                    </div>
+                    <div id="camera-panel" class="space-y-3">
+                        <div class="overflow-hidden rounded-2xl border border-emerald-500/30 bg-black/30">
+                            <video id="camera-preview" class="hidden h-64 w-full object-cover" autoplay playsinline></video>
+                            <canvas id="camera-canvas" class="hidden"></canvas>
+                            <img id="captured-preview" class="hidden h-64 w-full object-cover" alt="Preview foto kamera">
+                            <div id="camera-placeholder" class="flex h-64 flex-col items-center justify-center px-4 text-center text-gray-400">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="mb-3 h-10 w-10 text-emerald-300" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M3 9a2 2 0 012-2h2l2-3h6l2 3h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                <p id="camera-status" class="text-sm">Aktifkan kamera untuk mengambil foto daun.</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button id="start-camera-btn" type="button"
+                                class="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700">
+                                Aktifkan Kamera
+                            </button>
+                            <button id="capture-photo-btn" type="button" disabled
+                                class="rounded-xl bg-lime-600 px-4 py-3 text-sm font-bold text-white opacity-50 transition-colors hover:bg-lime-700 disabled:cursor-not-allowed">
+                                Ambil Foto
+                            </button>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <input id="image-input" type="file" name="image" accept="image/*" capture="environment" required
+                            class="w-full p-4 border-2 border-dashed border-gray-500 rounded-2xl bg-white/5 text-gray-300 focus:outline-none focus:border-emerald-400 transition-colors cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-emerald-500 file:text-white hover:file:bg-emerald-600">
+                    </div>
+                    <button type="submit"
+                        class="w-full py-3 bg-gradient-to-r from-emerald-700 to-green-600 text-white font-bold rounded-xl hover:shadow-lg hover:shadow-emerald-700/30 transition-all transform hover:-translate-y-1">
+                        Upload & Prediksi
+                    </button>
+                </form>
+
+                <!-- Preview Gambar (Jinja2) -->
+                {% if uploaded_file %}
+                <div class="mt-6 p-2 glass rounded-xl inline-block">
+                    <p class="text-xs text-gray-400 mb-2 text-left">Gambar yang diunggah:</p>
+                    <img src="{{ uploaded_file }}" alt="Uploaded Image" class="max-h-64 rounded-lg shadow-md mx-auto">
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Model Information -->
+            <div class="glass rounded-2xl p-6">
+                <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-emerald-400" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9.75 3h4.5M9.75 21h4.5M4.5 9.75v4.5M19.5 9.75v4.5M7.5 7.5h9v9h-9z" />
+                    </svg>
+                    Keterangan Sistem
+                </h3>
+                <ol class="space-y-4 text-gray-300 text-sm md:text-base">
+                    <li class="flex gap-3">
+                        <span
+                            class="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-bold text-xs">1</span>
+                        <span>Model klasifikasi menggunakan arsitektur MobileNetV2.</span>
+                    </li>
+                    <li class="flex gap-3">
+                        <span
+                            class="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-bold text-xs">2</span>
+                        <span>Input gambar diubah ukurannya menjadi 224x224 pixel sebelum diproses.</span>
+                    </li>
+                    <li class="flex gap-3">
+                        <span
+                            class="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-bold text-xs">3</span>
+                        <span>Hasil menampilkan label prediksi, confidence, dan keterangan gejala.</span>
+                    </li>
+                    <li class="flex gap-3">
+                        <span
+                            class="flex-shrink-0 w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-bold text-xs">4</span>
+                        <span>Kelas deteksi: antraknosa, healthy, powdery mildew, dan gall midge.</span>
+                    </li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Right Column: Results -->
+        <div class="w-full md:w-1/2">
+
+            <!-- Loading State (JS Toggled) -->
+            <div id="loading-state"
+                class="hidden glass rounded-3xl p-12 text-center h-full flex flex-col items-center justify-center min-h-[400px]">
+                <div class="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4">
+                </div>
+                <h3 class="text-xl font-bold text-emerald-400 animate-pulse">Menganalisis Citra...</h3>
+            </div>
+
+            {% if prediction %}
+            <!-- Result Content (Jinja2) -->
+            <div id="result-content"
+                class="glass rounded-3xl p-8 min-h-[400px] border-emerald-500/30 shadow-[0_0_50px_rgba(16,185,129,0.1)]">
+                <div class="flex items-center justify-center mb-8 border-b border-gray-700 pb-4">
+                    <span class="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-sm border border-emerald-500/20">Selesai</span>
+                </div>
+
+                <div class="mb-8 text-center">
+                    <p class="text-gray-400 text-sm mb-2">Hasil Prediksi</p>
+                    <h2 id="prediction-text"
+                        class="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-lime-300 to-emerald-300 mb-4">
+                        {{ prediction }}
+                    </h2>
+                </div>
+
+                <div class="glass-highlight rounded-xl p-6">
+                    <h4 class="text-emerald-400 font-semibold mb-3 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd"
+                                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                                clip-rule="evenodd" />
+                        </svg>
+                        Gejala Umum
+                    </h4>
+                    <p id="disease-symptoms" class="text-gray-300 leading-relaxed text-sm">
+                        <!-- Symptoms injected via JS -->
+                    </p>
+                </div>
+            </div>
+            {% else %}
+            <!-- Default State -->
+            <div id="default-state"
+                class="glass rounded-3xl p-12 text-center h-full flex flex-col items-center justify-center min-h-[400px]">
+                <div class="w-20 h-20 bg-gray-700/50 rounded-full flex items-center justify-center mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-gray-500" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-gray-400">Menunggu Input</h3>
+                <p class="text-gray-500 mt-2">Silakan unggah gambar di panel kiri.</p>
+            </div>
+            {% endif %}
+
+        </div>
+
+    </main>
+
+    <footer class="w-full py-6 text-center text-gray-500 text-sm border-t border-gray-700/30 mt-auto">
+        &copy; 2026 Sistem Deteksi Penyakit Daun Mangga. All rights reserved.
+    </footer>
+
+    <!-- Logic Script for Symptoms -->
+    <script>
+        const diseases = {
+            "anthracnosa": "Ditandai dengan bercak hitam atau coklat tua pada daun yang dapat membesar dan menyatu. Bagian tengah bercak kadang mengering dan rontok.",
+            "gall_midge": "Umumnya muncul benjolan atau bercak tidak normal pada jaringan daun. Serangan dapat menyebabkan daun menggulung, mengering, atau pertumbuhan tunas terganggu.",
+            "healthy": "Daun tampak hijau segar, permukaan rata dan bersih. Tidak ada bintik atau perubahan warna yang abnormal.",
+            "powdery_mildew": "Terlihat lapisan putih seperti tepung pada permukaan daun. Daun yang terinfeksi dapat mengeriting, menguning, atau pertumbuhannya terganggu."
+        };
+
+        function setInputSource(source) {
+            const imageInput = document.getElementById('image-input');
+            if (!imageInput) return;
+
+            imageInput.value = '';
+            if (source === 'camera') {
+                imageInput.setAttribute('capture', 'environment');
+                document.getElementById('camera-panel').classList.remove('hidden');
+            } else {
+                imageInput.removeAttribute('capture');
+                document.getElementById('camera-panel').classList.add('hidden');
+                stopCamera();
+                resetCameraPreview();
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loading-state').classList.remove('hidden');
+            const defaultState = document.getElementById('default-state');
+            const resultContent = document.getElementById('result-content');
+            if (defaultState) defaultState.classList.add('hidden');
+            if (resultContent) resultContent.classList.add('hidden');
+        }
+
+        const cameraPanel = document.getElementById('camera-panel');
+        const video = document.getElementById('camera-preview');
+        const canvas = document.getElementById('camera-canvas');
+        const capturedPreview = document.getElementById('captured-preview');
+        const cameraPlaceholder = document.getElementById('camera-placeholder');
+        const cameraStatus = document.getElementById('camera-status');
+        const imageInput = document.getElementById('image-input');
+        const startCameraBtn = document.getElementById('start-camera-btn');
+        const capturePhotoBtn = document.getElementById('capture-photo-btn');
+        let cameraStream = null;
+
+        async function startCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                cameraStatus.textContent = 'Browser tidak mendukung akses kamera. Gunakan pilihan Galeri.';
+                return;
+            }
+
+            try {
+                stopCamera();
+                cameraStatus.textContent = 'Meminta izin kamera...';
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                video.srcObject = cameraStream;
+                video.classList.remove('hidden');
+                capturedPreview.classList.add('hidden');
+                cameraPlaceholder.classList.add('hidden');
+                capturePhotoBtn.disabled = false;
+                capturePhotoBtn.classList.remove('opacity-50');
+                startCameraBtn.textContent = 'Ulangi Kamera';
+            } catch (error) {
+                cameraStatus.textContent = 'Kamera tidak dapat diakses. Pastikan izin kamera diberikan.';
+                cameraPlaceholder.classList.remove('hidden');
+                capturePhotoBtn.disabled = true;
+                capturePhotoBtn.classList.add('opacity-50');
+            }
+        }
+
+        function stopCamera() {
+            if (!cameraStream) return;
+            cameraStream.getTracks().forEach((track) => track.stop());
+            cameraStream = null;
+            video.srcObject = null;
+        }
+
+        function resetCameraPreview() {
+            video.classList.add('hidden');
+            capturedPreview.classList.add('hidden');
+            cameraPlaceholder.classList.remove('hidden');
+            cameraStatus.textContent = 'Aktifkan kamera untuk mengambil foto daun.';
+            capturePhotoBtn.disabled = true;
+            capturePhotoBtn.classList.add('opacity-50');
+            startCameraBtn.textContent = 'Aktifkan Kamera';
+        }
+
+        function capturePhoto() {
+            if (!cameraStream || !video.videoWidth || !video.videoHeight) {
+                cameraStatus.textContent = 'Kamera belum siap. Tunggu sebentar lalu coba lagi.';
+                return;
+            }
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    cameraStatus.textContent = 'Gagal mengambil foto. Coba ulangi.';
+                    return;
+                }
+
+                const file = new File([blob], `kamera-daun-${Date.now()}.jpg`, { type: 'image/jpeg' });
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                imageInput.files = dataTransfer.files;
+
+                capturedPreview.src = URL.createObjectURL(blob);
+                capturedPreview.classList.remove('hidden');
+                video.classList.add('hidden');
+                cameraPlaceholder.classList.add('hidden');
+                cameraStatus.textContent = 'Foto siap diprediksi.';
+                stopCamera();
+                capturePhotoBtn.disabled = true;
+                capturePhotoBtn.classList.add('opacity-50');
+                startCameraBtn.textContent = 'Ambil Ulang';
+            }, 'image/jpeg', 0.92);
+        }
+
+        startCameraBtn.addEventListener('click', startCamera);
+        capturePhotoBtn.addEventListener('click', capturePhoto);
+        imageInput.addEventListener('change', () => {
+            if (imageInput.files.length > 0 && !cameraPanel.classList.contains('hidden')) {
+                stopCamera();
+            }
+        });
+
+        // Logic to show symptoms based on backend prediction text
+        // Backend returns: "ClassName (Accuracy%)"
+        const predictionElement = document.getElementById('prediction-text');
+        const symptomsElement = document.getElementById('disease-symptoms');
+
+        if (predictionElement && symptomsElement) {
+            const rawText = predictionElement.textContent.trim();
+            // Simple string matching
+            let matchFound = false;
+            for (const [key, value] of Object.entries(diseases)) {
+                if (rawText.toLowerCase().includes(key.toLowerCase())) {
+                    symptomsElement.textContent = value;
+                    matchFound = true;
+                    break;
+                }
+            }
+            if (!matchFound) {
+                symptomsElement.textContent = "Gejala tidak ditemukan dalam database.";
+            }
+        }
+    </script>
+</body>
+
+</html>

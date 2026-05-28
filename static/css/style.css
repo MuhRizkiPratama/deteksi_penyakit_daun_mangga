@@ -1,0 +1,25 @@
+body {
+    font-family: 'Outfit', sans-serif;
+    background: linear-gradient(135deg, #031f16 0%, #064e3b 48%, #0f3d2e 100%);
+    min-height: 100vh;
+    color: #ffffff;
+}
+
+.glass {
+    background: rgba(2, 44, 34, 0.68);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(134, 239, 172, 0.16);
+    box-shadow: 0 8px 32px 0 rgba(2, 20, 14, 0.48);
+}
+
+.glass-highlight {
+    background: rgba(6, 78, 59, 0.58);
+    border: 1px solid rgba(134, 239, 172, 0.22);
+}
+
+.input-source:checked+span {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(52, 211, 153, 0.9);
+    color: #d1fae5;
+}
